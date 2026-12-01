@@ -41,7 +41,9 @@
 #include <drm/msm_drm.h>
 #include <drm/msm_drm_pp.h>
 
-#ifdef KERNEL_5_4
+#if __has_include(<display/drm/sde_drm.h>)
+#include <display/drm/sde_drm.h>
+#elif defined(KERNEL_5_4)
 #include <drm/sde_drm.h>
 #endif
 

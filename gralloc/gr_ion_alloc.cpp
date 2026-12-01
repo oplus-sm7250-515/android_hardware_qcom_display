@@ -85,7 +85,7 @@ std::string IonAlloc::GetDmabufHeapName(const AllocData *data) {
   if (data->heap_id & ION_HEAP(ION_ADSP_HEAP_ID)) {
     return "qcom,adsp";
   }
-  if (data->flags & ION_SECURE) {
+  if (data->flags & ION_FLAG_SECURE) {
     if (data->heap_id & ION_HEAP(ION_SECURE_CARVEOUT_HEAP_ID)) {
       return "qcom,secure-cdsp";
     }

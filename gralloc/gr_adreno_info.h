@@ -33,8 +33,10 @@
 #ifndef QMAA
 #ifdef USE_LEGACY_BUFFER_ALIGNMENT
 #include <media/msm_media_info_legacy.h>
-#else
+#elif __has_include(<media/msm_media_info.h>)
 #include <media/msm_media_info.h>
+#else
+#include "msm_media_info_compat.h"
 #endif
 #endif
 
