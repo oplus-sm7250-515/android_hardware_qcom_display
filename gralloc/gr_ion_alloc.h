@@ -30,6 +30,11 @@
 #ifndef __GR_ION_ALLOC_H__
 #define __GR_ION_ALLOC_H__
 
+#include <memory>
+#include <string>
+
+class BufferAllocator;
+
 #define FD_INIT -1
 
 namespace gralloc {
@@ -59,7 +64,7 @@ class IonAlloc {
  public:
   IonAlloc() { ion_dev_fd_ = FD_INIT; }
 
-  ~IonAlloc() { CloseIonDevice(); }
+  ~IonAlloc();
 
   bool Init();
   int AllocBuffer(AllocData *data);
@@ -72,8 +77,10 @@ class IonAlloc {
  private:
   int OpenIonDevice();
   void CloseIonDevice();
+  std::string GetDmabufHeapName(const AllocData *data);
 
   int ion_dev_fd_;
+  std::unique_ptr<BufferAllocator> dmabuf_allocator_;
 };
 
 }  // namespace gralloc

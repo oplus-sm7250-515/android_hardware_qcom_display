@@ -34,6 +34,8 @@
 
 #include <linux/dma-buf.h>
 #include <ion/ion.h>
+#include <BufferAllocator/BufferAllocator.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <fcntl.h>
 #include <log/log.h>
@@ -48,18 +50,45 @@
 
 namespace gralloc {
 
+IonAlloc::~IonAlloc() {
+  CloseIonDevice();
+}
+
 bool IonAlloc::Init() {
-  if (ion_dev_fd_ == FD_INIT) {
+  if (dmabuf_allocator_) {
+    return true;
+  }
+
+  if (ion_dev_fd_ == FD_INIT && access("/dev/ion", F_OK) == 0) {
     ion_dev_fd_ = OpenIonDevice();
   }
 
-  if (ion_dev_fd_ < 0) {
-    ALOGE("%s: Failed to open ion device - %s", __FUNCTION__, strerror(errno));
-    ion_dev_fd_ = FD_INIT;
-    return false;
+  if (ion_dev_fd_ >= 0) {
+    return true;
   }
 
-  return true;
+  ion_dev_fd_ = FD_INIT;
+  if (access("/dev/dma_heap/qcom,system", F_OK) == 0) {
+    dmabuf_allocator_ = std::make_unique<BufferAllocator>();
+    ALOGI("%s: using DMA-BUF heaps", __FUNCTION__);
+    return true;
+  }
+
+  ALOGE("%s: no ion device and no DMA-BUF heaps", __FUNCTION__);
+  return false;
+}
+
+std::string IonAlloc::GetDmabufHeapName(const AllocData *data) {
+  if (data->heap_id & ION_HEAP(ION_ADSP_HEAP_ID)) {
+    return "qcom,adsp";
+  }
+  if (data->flags & ION_SECURE) {
+    if (data->heap_id & ION_HEAP(ION_SECURE_CARVEOUT_HEAP_ID)) {
+      return "qcom,secure-cdsp";
+    }
+    return "qcom,secure-pixel";
+  }
+  return data->uncached ? "qcom,system-uncached" : "qcom,system";
 }
 
 int IonAlloc::OpenIonDevice() {
@@ -79,6 +108,19 @@ int IonAlloc::AllocBuffer(AllocData *data) {
   int err = 0;
   int fd = -1;
   unsigned int flags = data->flags;
+
+  if (dmabuf_allocator_) {
+    std::string heap = GetDmabufHeapName(data);
+    fd = dmabuf_allocator_->Alloc(heap, data->size);
+    if (fd < 0) {
+      ALOGE("dmabuf alloc failed heap %s size %u heap_id %x flags %x: %d", heap.c_str(),
+            data->size, data->heap_id, data->flags, fd);
+      return fd;
+    }
+    data->fd = fd;
+    data->ion_handle = fd;
+    return 0;
+  }
 
   flags |= data->uncached ? 0 : ION_FLAG_CACHED;
 
