@@ -33,6 +33,7 @@
 #include <sys/mman.h>
 
 #include <linux/dma-buf.h>
+#include <linux/msm_ion.h>
 #include <ion/ion.h>
 #include <BufferAllocator/BufferAllocator.h>
 #include <unistd.h>
@@ -49,6 +50,8 @@
 #include "gr_ion_alloc.h"
 
 namespace gralloc {
+
+IonAlloc::IonAlloc() : ion_dev_fd_(FD_INIT) {}
 
 IonAlloc::~IonAlloc() {
   CloseIonDevice();

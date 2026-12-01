@@ -62,7 +62,7 @@ struct AllocData {
 
 class IonAlloc {
  public:
-  IonAlloc() { ion_dev_fd_ = FD_INIT; }
+  IonAlloc();
 
   ~IonAlloc();
 
